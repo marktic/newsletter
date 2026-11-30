@@ -48,7 +48,7 @@ trait NewslettersControllerTrait
     {
         $item = $this->getModelFromRequest();
         if (!$item) {
-            $this->payload()->notFound();
+            $this->dispatchNotFoundResponse();
             return;
         }
         $this->payload()->set('item', $item);
@@ -65,7 +65,7 @@ trait NewslettersControllerTrait
     {
         $item = $this->getModelFromRequest();
         if (!$item) {
-            $this->payload()->notFound();
+            $this->dispatchNotFoundResponse();
             return;
         }
         $this->payload()->set('item', $item);
@@ -94,7 +94,7 @@ trait NewslettersControllerTrait
     {
         $item = $this->getModelFromRequest();
         if (!$item || !$this->getRequest()->isMethod('POST')) {
-            $this->payload()->notFound();
+            $this->dispatchNotFoundResponse();
             return;
         }
 
@@ -114,7 +114,7 @@ trait NewslettersControllerTrait
     {
         $item = $this->getModelFromRequest();
         if (!$item || !$this->getRequest()->isMethod('POST')) {
-            $this->payload()->notFound();
+            $this->dispatchNotFoundResponse();
             return;
         }
 
@@ -130,7 +130,7 @@ trait NewslettersControllerTrait
     {
         $item = $this->getModelFromRequest();
         if (!$item || !$this->getRequest()->isMethod('POST')) {
-            $this->payload()->notFound();
+            $this->dispatchNotFoundResponse();
             return;
         }
 
@@ -146,7 +146,7 @@ trait NewslettersControllerTrait
     {
         $item = $this->getModelFromRequest();
         if (!$item || !$this->getRequest()->isMethod('POST')) {
-            $this->payload()->notFound();
+            $this->dispatchNotFoundResponse();
             return;
         }
 
@@ -214,17 +214,17 @@ trait NewslettersControllerTrait
     {
         $item = $this->getModelFromRequest();
         if (!$item) {
-            $this->payload()->notFound();
+            $this->dispatchNotFoundResponse();
             return;
         }
 
         if ($this->getRequest()->isMethod('POST')) {
             /* Accept either the generic field name ('editor_data') or the
                legacy GrapesJS-specific field name for backward compatibility. */
-            $editorData = $this->getRequest()->getPost('editor_data')
-                ?? $this->getRequest()->getPost('grapesjs_data');
-            $content = $this->getRequest()->getPost('content');
-            $name = $this->getRequest()->getPost('name');
+            $post = $this->getRequest()->request;
+            $editorData = $post->get('editor_data') ?? $post->get('grapesjs_data');
+            $content = $post->get('content');
+            $name = $post->get('name');
 
             if ($name !== null) {
                 $item->setName($name);
@@ -237,8 +237,9 @@ trait NewslettersControllerTrait
             }
             $item->save();
 
-            if ($this->getRequest()->isAjax()) {
-                $this->payload()->json(['status' => 'ok']);
+            if ($this->getRequest()->isXmlHttpRequest()) {
+                $this->payload()->withFormat('json');
+                $this->payload()->set('status', 'ok');
                 return;
             }
         }

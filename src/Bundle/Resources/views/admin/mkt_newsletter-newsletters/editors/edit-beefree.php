@@ -158,6 +158,7 @@ $clientSecret = $editorOptions['client_secret'] ?? '';
 
         fetch(window.location.href, {
             method: 'POST',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
             body: formData
         }).then(function (response) {
             saveBtn.disabled = false;

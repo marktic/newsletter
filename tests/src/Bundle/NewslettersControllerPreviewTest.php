@@ -13,6 +13,7 @@ use Marktic\Newsletter\Utility\PackageConfig;
 use Mockery;
 use Nip\Config\Config;
 use Nip\Container\Utility\Container;
+use Nip\Request;
 
 class NewslettersControllerPreviewTest extends AbstractTest
 {
@@ -106,7 +107,8 @@ class NewslettersControllerPreviewTest extends AbstractTest
         self::assertSame('Renamed newsletter', $controller->item->getName());
         self::assertSame('<p>Updated</p>', $controller->item->getContent());
         self::assertSame('{"pages":[]}', $controller->item->getEditorData());
-        self::assertSame(['status' => 'ok'], $controller->response->data['json']);
+        self::assertSame('json', $controller->response->format);
+        self::assertSame('ok', $controller->response->data['status']);
     }
 
     public function test_edit_preserves_name_when_not_submitted_and_accepts_legacy_editor_data(): void
@@ -174,26 +176,7 @@ class NewslettersControllerPreviewTest extends AbstractTest
 
     private function editRequest(array $post, string $method = 'POST'): object
     {
-        return new class($post, $method) {
-            public $request;
-
-            public function __construct(private array $post, private string $method)
-            {
-                $this->request = new \Symfony\Component\HttpFoundation\ParameterBag($post);
-            }
-            public function isMethod($method): bool
-            {
-                return $method === $this->method;
-            }
-            public function getPost($key)
-            {
-                return $this->post[$key] ?? null;
-            }
-            public function isAjax(): bool
-            {
-                return true;
-            }
-        };
+        return Request::create('/edit', $method, $post, [], [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
     }
 
     public function test_preview_renders_standalone_page_without_layout(): void
@@ -261,6 +244,7 @@ class NewslettersControllerPreviewTest extends AbstractTest
                     public array $data = [];
                     public ?string $view = null;
                     public bool $missing = false;
+                    public ?string $format = null;
 
                     public function set($key, $value): void
                     {
@@ -272,14 +256,9 @@ class NewslettersControllerPreviewTest extends AbstractTest
                         $this->view = $view;
                     }
 
-                    public function notFound(): void
+                    public function withFormat(string $format): void
                     {
-                        $this->missing = true;
-                    }
-
-                    public function json($data): void
-                    {
-                        $this->data['json'] = $data;
+                        $this->format = $format;
                     }
                 };
             }
@@ -287,6 +266,11 @@ class NewslettersControllerPreviewTest extends AbstractTest
             protected function getModelFromRequest()
             {
                 return $this->item;
+            }
+
+            protected function dispatchNotFoundResponse(): void
+            {
+                $this->response->missing = true;
             }
 
             public function payload()

@@ -2,8 +2,11 @@
 
 use Marktic\Newsletter\Newsletters\Models\NewsletterNewsletter;
 
-/** @var NewsletterNewsletter $item */
-$content = $item->getContent();
+/**
+ * @var NewsletterNewsletter $item
+ * @var string|null          $content the HTML to show, instead of the saved content
+ */
+$content = $content ?? $item->getContent();
 ?>
 <!DOCTYPE html>
 <html lang="en">

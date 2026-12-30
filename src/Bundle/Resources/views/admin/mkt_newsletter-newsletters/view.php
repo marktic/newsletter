@@ -9,7 +9,7 @@ use Marktic\Newsletter\Newsletters\Models\NewsletterNewsletter;
  * @var NewsletterNewsletter                                           $item
  * @var \Marktic\Newsletter\NewsletterFilters\Models\NewsletterFilter[] $filters
  * @var \Marktic\Newsletter\NewsletterFilters\FilterTypes\FilterTypeInterface[] $filterTypes
- * @var array                                                          $urls view|edit|preview|addFilter|deleteFilter|sendPreview
+ * @var array                                                          $urls view|edit|preview|addFilter|updateFilter|deleteFilter|sendPreview
  */
 $filters = $filters ?? [];
 $filterTypes = $filterTypes ?? [];
@@ -18,7 +18,7 @@ $escape = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOT
 $trans = static fn(string $key): string => function_exists('translator')
     ? (string)translator()->trans('mkt_newsletter-newsletters.' . $key)
     : $key;
-$content = $item->getContent();
+$content = $previewContent ?? $item->getContent();
 $hasContent = $content !== null && trim($content) !== '';
 ?>
 <div class="row mkt-newsletter-view">

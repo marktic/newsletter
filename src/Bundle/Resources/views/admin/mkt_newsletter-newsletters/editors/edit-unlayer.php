@@ -23,7 +23,7 @@ $projectId    = (int)($editorOptions['project_id'] ?? 0);
         #editor-wrap, #editor-wrap *, #editor-wrap *::before, #editor-wrap *::after { box-sizing: border-box; }
 
         #editor-wrap { display: flex; flex-direction: column; height: 100vh; font-family: Arial, sans-serif; }
-        #newsletter-name { width: 220px; max-width: 100%; padding: 5px 8px; border: 1px solid #7f8c8d; border-radius: 3px; color: #1a2433; background: #fff; }
+        #newsletter-name, #newsletter-subject { width: 220px; max-width: 100%; padding: 5px 8px; border: 1px solid #7f8c8d; border-radius: 3px; color: #1a2433; background: #fff; }
 
         /* ── Toolbar ──────────────────────────────────────────────────────── */
         #editor-toolbar {
@@ -54,15 +54,15 @@ $projectId    = (int)($editorOptions['project_id'] ?? 0);
             <label for="newsletter-name">Newsletter name</label>
             <input id="newsletter-name" name="name" type="text"
                    value="<?= htmlspecialchars($item->getName() ?? '', ENT_QUOTES, 'UTF-8') ?>"/>
-            <?php if ($item->getSubject()): ?>
-                <span>&nbsp;·&nbsp;<?= htmlspecialchars($item->getSubject()) ?></span>
-            <?php endif; ?>
+            <label for="newsletter-subject">Subject</label>
+            <input id="newsletter-subject" name="subject" type="text" maxlength="255"
+                   value="<?= htmlspecialchars($item->getSubject() ?? '', ENT_QUOTES, 'UTF-8') ?>"/>
         </div>
 
         <div class="toolbar-sep"></div>
 
         <span id="save-status"></span>
-        <button type="button" id="back-btn" onclick="history.back()">← Back</button>
+        <button type="button" id="back-btn" onclick="<?= htmlspecialchars($backAction, ENT_QUOTES, 'UTF-8') ?>">← Back</button>
         <button type="button" id="save-btn">💾 Save</button>
     </div>
 
@@ -98,6 +98,7 @@ $projectId    = (int)($editorOptions['project_id'] ?? 0);
     /* ── Track unsaved changes ───────────────────────────────────────── */
     var isDirty = false;
     document.getElementById('newsletter-name').addEventListener('input', function () { isDirty = true; });
+    document.getElementById('newsletter-subject').addEventListener('input', function () { isDirty = true; });
     unlayer.addEventListener('design:updated', function () { isDirty = true; });
     window.addEventListener('beforeunload', function (e) {
         if (isDirty) {
@@ -136,6 +137,7 @@ $projectId    = (int)($editorOptions['project_id'] ?? 0);
         unlayer.exportHtml(function (data) {
             var formData = new FormData();
             formData.append('name', document.getElementById('newsletter-name').value);
+            formData.append('subject', document.getElementById('newsletter-subject').value);
             formData.append('editor_data', JSON.stringify(data.design));
             formData.append('content', data.html);
 

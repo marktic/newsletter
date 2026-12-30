@@ -17,6 +17,7 @@ class SendNewsletterPreviewEmail
 
     protected $newsletter;
     protected mixed $recipients = null;
+    protected ?string $content = null;
     protected ?PreviewEmailSenderInterface $sender = null;
 
     public static function for($newsletter): self
@@ -32,6 +33,15 @@ class SendNewsletterPreviewEmail
         return $this;
     }
 
+    /**
+     * The HTML to send, instead of the saved content
+     */
+    public function withContent(?string $content): self
+    {
+        $this->content = $content;
+        return $this;
+    }
+
     public function withSender(PreviewEmailSenderInterface $sender): self
     {
         $this->sender = $sender;
@@ -44,7 +54,7 @@ class SendNewsletterPreviewEmail
      */
     public function execute(): array
     {
-        $content = (string)$this->newsletter?->getContent();
+        $content = $this->content ?? (string)$this->newsletter?->getContent();
         if (trim($content) === '') {
             throw new InvalidPreviewEmail('No saved newsletter content to send. Save your content in the editor first.');
         }

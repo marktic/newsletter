@@ -41,10 +41,29 @@ class BaseDefinition
         ];
     }
 
+    /**
+     * The HTML shown in the previews. Override it when the application adds a layout to the emails.
+     */
+    public function renderContent(): string
+    {
+        return (string)$this->newsletter->getContent();
+    }
+
+    /**
+     * The HTML a new newsletter starts from in the visual editor, or null for the default one.
+     */
+    public function getStarterContent(): ?string
+    {
+        return null;
+    }
+
     /** @return string[] */
     public function sendPreview(mixed $recipients): array
     {
-        return SendNewsletterPreviewEmail::for($this->newsletter)->to($recipients)->execute();
+        return SendNewsletterPreviewEmail::for($this->newsletter)
+            ->withContent($this->renderContent())
+            ->to($recipients)
+            ->execute();
     }
 
     public function send(): void

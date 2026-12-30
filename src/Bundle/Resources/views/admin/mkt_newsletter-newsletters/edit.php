@@ -16,7 +16,13 @@ use Marktic\Newsletter\NewsletterDefinitions\DefinitionResolver;
  */
 $editorDriver  = $editorDriver  ?? 'grapesjs';
 $editorOptions = $editorOptions ?? [];
+$starterContent = $starterContent ?? null;
 $placeholders = $placeholders ?? DefinitionResolver::forNewsletter($item)->getPlaceholders();
+
+/* "Back" opens the newsletter page. Without its address it opens the previous page. */
+$backAction = empty($urls['view'])
+    ? 'history.back()'
+    : 'window.location.href = ' . json_encode($urls['view'], JSON_HEX_TAG);
 
 /* Sanitise the driver name so it can only contain safe characters before
    using it to build a file path. */

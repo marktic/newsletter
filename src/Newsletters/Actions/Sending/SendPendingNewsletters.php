@@ -15,8 +15,9 @@ use Throwable;
 /**
  * Delivers the pending items of the newsletters in sending, a limited number at each run.
  *
- * Only the newsletters that have a BatchDefinition in this application are sent, so applications
- * can share the same tables.
+ * Applications can share the same tables: only the newsletters of the configured types are sent, and
+ * only the ones that have a BatchDefinition. Without configured types the default definition is not
+ * used, because it would also match the newsletters of the other applications.
  */
 class SendPendingNewsletters
 {
@@ -100,6 +101,13 @@ class SendPendingNewsletters
 
     protected function resolveDefinition($newsletter): ?BatchDefinition
     {
+        if (
+            PackageConfig::newsletterTypes() === []
+            && !PackageConfig::hasNewsletterDefinition($newsletter->getOwner(), $newsletter->getType())
+        ) {
+            return null;
+        }
+
         try {
             $definition = DefinitionResolver::forNewsletter($newsletter);
         } catch (Throwable $exception) {

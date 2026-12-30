@@ -82,6 +82,27 @@ class SendPendingNewslettersTest extends AbstractTest
         self::assertTrue($this->items[0]->isPending());
     }
 
+    public function test_the_default_definition_sends_only_when_the_types_are_configured(): void
+    {
+        $config = ['definitions' => ['default' => TestBatchDefinition::class]];
+        $newsletter = $this->newsletter(1, 'events');
+        $this->items = [$this->item(1, 1, 11)];
+
+        $this->configure($config);
+        self::assertSame(0, $this->action([$newsletter])->execute());
+        self::assertTrue($newsletter->isSending());
+
+        $this->configure($config + ['types' => ['weekly']]);
+        self::assertSame(1, $this->action([$newsletter])->execute());
+        self::assertTrue($newsletter->isSent());
+    }
+
+    protected function configure(array $config): void
+    {
+        Container::container()->set('config', new Config(['mkt_newsletter' => $config], true));
+        PackageConfig::resetInstance();
+    }
+
     protected function action(array $newsletters): SendPendingNewsletters
     {
         $newslettersRepository = Mockery::mock(NewsletterNewsletters::class);

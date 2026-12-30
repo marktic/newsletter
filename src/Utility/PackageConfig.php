@@ -73,6 +73,25 @@ class PackageConfig extends \ByTIC\PackageBase\Utility\PackageConfig
         return static::configArray('editor.options');
     }
 
+    /**
+     * The newsletter types of this application. Empty when it is not limited to its own types.
+     *
+     * @return string[]
+     */
+    public static function newsletterTypes(): array
+    {
+        return array_values(static::configArray('types'));
+    }
+
+    /**
+     * If the owner and the type have their own definition, not the default one.
+     */
+    public static function hasNewsletterDefinition(?string $owner, ?string $type): bool
+    {
+        $available = static::configArray('definitions.available');
+        return $owner !== null && $type !== null && isset($available[$owner][$type]);
+    }
+
     public static function newsletterDefinitionClass(?string $owner, ?string $type): string
     {
         $class = static::instance()->get('definitions.default', BaseDefinition::class);

@@ -37,6 +37,21 @@ trait NewsletterNewslettersTrait
         );
     }
 
+    /**
+     * Limits every search (list, open by id, count and sending) to the types of this application.
+     *
+     * @param array $params
+     */
+    protected function injectParams(&$params = [])
+    {
+        $types = PackageConfig::newsletterTypes();
+        if ($types !== []) {
+            $params['where'][] = ['type IN ?', $types];
+        }
+
+        parent::injectParams($params);
+    }
+
     public function generatePrimaryFK(): string
     {
         return 'newsletter_id';

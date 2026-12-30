@@ -66,6 +66,18 @@ return [
     ],
 
     /*
+    |--------------------------------------------------------------------------
+    | Newsletter Types
+    |--------------------------------------------------------------------------
+    |
+    | The newsletter types of this application, for applications that share the tables.
+    | Only these newsletters are listed, opened and sent. Empty means no limit.
+    | Example: ['team'] or ['team', 'team-reminder'].
+    |
+    */
+    'types' => [],
+
+    /*
     | Definition classes must extend BaseDefinition and accept a newsletter.
     | An exact owner/type match overrides the default definition.
     | Example: ['organizations' => ['weekly' => WeeklyDefinition::class]].

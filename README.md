@@ -119,11 +119,26 @@ class WeeklyDefinition extends \Marktic\Newsletter\NewsletterDefinitions\BatchDe
   and it refuses a newsletter that was already sent. Recipients that already have an item are skipped.
 - The `newsletter:send` command (`SendPendingNewsletters`) delivers the next items. Schedule it every
   minute, with a limit that one run can finish in that time. The number of items is `sending.limit` in the configuration, or `--limit`.
-- Only newsletters that resolve to a `BatchDefinition` are sent, so applications that share the
-  tables do not send the newsletters of each other.
+- Only newsletters that resolve to a `BatchDefinition` are sent. See [Newsletter types](#newsletter-types)
+  for applications that share the tables.
 - `CountNewsletterItems::for($newsletter)->execute()` returns the `pending`, `sent`, `error` and `total` counts.
 
 Definitions that override `send()` in another way keep working as before.
+
+### Newsletter types
+
+Applications that share the newsletter tables set their own types in the configuration:
+
+```php
+'types' => ['team'],
+```
+
+- The newsletters repository then finds only these types, so listing, opening by id, counting and
+  `newsletter:send` never reach the newsletters of another application. A repository that overrides
+  `injectParams()` must call the parent method or `injectParamsNewslettersType()`.
+- A new newsletter without a type gets the configured one, when there is only one.
+- With no types there is no limit on listing. `newsletter:send` then ignores the default definition and
+  sends only the newsletters that have an exact owner and type match in `definitions.available`.
 
 ### Available newsletter filters
 

@@ -6,6 +6,7 @@ use Marktic\Newsletter\Base\Models\Behaviours\HasId\RecordHasId;
 use Marktic\Newsletter\Base\Models\Behaviours\HasOwner\HasOwnerRecordTrait;
 use Marktic\Newsletter\Base\Models\Behaviours\Timestampable\TimestampableTrait;
 use Marktic\Newsletter\Lists\Models\NewsletterList;
+use Marktic\Newsletter\Utility\PackageConfig;
 
 /**
  * Trait NewsletterNewsletterTrait
@@ -41,6 +42,19 @@ trait NewsletterNewsletterTrait
             self::STATUS_SENDING,
             self::STATUS_SENT,
         ];
+    }
+
+    /**
+     * A newsletter without a type gets the type of the application, when it has only one.
+     */
+    public function insert()
+    {
+        $types = PackageConfig::newsletterTypes();
+        if (!$this->getType() && count($types) === 1) {
+            $this->setType($types[0]);
+        }
+
+        return parent::insert();
     }
 
     public function getUuid(): ?string

@@ -38,18 +38,26 @@ trait NewsletterNewslettersTrait
     }
 
     /**
+     * @param array $params
+     */
+    protected function injectParams(&$params = [])
+    {
+        $this->injectParamsNewslettersType($params);
+
+        parent::injectParams($params);
+    }
+
+    /**
      * Limits every search (list, open by id, count and sending) to the types of this application.
      *
      * @param array $params
      */
-    protected function injectParams(&$params = [])
+    protected function injectParamsNewslettersType(&$params = []): void
     {
         $types = PackageConfig::newsletterTypes();
         if ($types !== []) {
             $params['where'][] = ['type IN ?', $types];
         }
-
-        parent::injectParams($params);
     }
 
     public function generatePrimaryFK(): string

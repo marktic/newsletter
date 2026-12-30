@@ -135,7 +135,7 @@ Applications that share the newsletter tables set their own types in the configu
 
 - The newsletters repository then finds only these types, so listing, opening by id, counting and
   `newsletter:send` never reach the newsletters of another application. A repository that overrides
-  `injectParams()` must call the parent method.
+  `injectParams()` must call the parent method or `injectParamsNewslettersType()`.
 - A new newsletter without a type gets the configured one, when there is only one.
 - With no types there is no limit on listing. `newsletter:send` then ignores the default definition and
   sends only the newsletters that have an exact owner and type match in `definitions.available`.

@@ -7,12 +7,11 @@ $editorData = $item->getEditorData() ?: '{}';
 ?>
     <!-- GrapesJS 0.21 + Newsletter Preset (email-compatible pair) -->
     <link rel="stylesheet" href="https://unpkg.com/grapesjs@0.21.13/dist/css/grapes.min.css"/>
-    <link rel="stylesheet" href="https://unpkg.com/grapesjs-preset-newsletter@1.0.1/dist/index.css"/>
     <style>
         #editor-wrap, #editor-wrap *, #editor-wrap *::before, #editor-wrap *::after { box-sizing: border-box; }
 
         #editor-wrap { display: flex; flex-direction: column; height: 100vh; font-family: Arial, sans-serif; }
-        #newsletter-name { width: 220px; max-width: 100%; padding: 5px 8px; border: 1px solid #7f8c8d; border-radius: 3px; color: #1a2433; background: #fff; }
+        #newsletter-name, #newsletter-subject { width: 220px; max-width: 100%; padding: 5px 8px; border: 1px solid #7f8c8d; border-radius: 3px; color: #1a2433; background: #fff; }
 
         /* ── Toolbar ──────────────────────────────────────────────────────── */
         #editor-toolbar {
@@ -43,6 +42,10 @@ $editorData = $item->getEditorData() ?: '{}';
         /* Give the canvas a light email-client-like background */
         .gjs-cv-canvas { background-color: #e8ecf0 !important; }
         .gjs-frame-wrapper { background: #fff; }
+
+        /* The list of placeholders in the text toolbar */
+        .gjs-rte-action:has(.newsletter-placeholders) { width: auto; }
+        .newsletter-placeholders { width: 110px; border: 0; background: #444; color: #ddd; font-size: 12px; }
     </style>
 <div id="editor-wrap">
     <div id="editor-toolbar">
@@ -50,9 +53,9 @@ $editorData = $item->getEditorData() ?: '{}';
             <label for="newsletter-name">Newsletter name</label>
             <input id="newsletter-name" name="name" type="text"
                    value="<?= htmlspecialchars($item->getName() ?? '', ENT_QUOTES, 'UTF-8') ?>"/>
-            <?php if ($item->getSubject()): ?>
-                <span>&nbsp;·&nbsp;<?= htmlspecialchars($item->getSubject()) ?></span>
-            <?php endif; ?>
+            <label for="newsletter-subject">Subject</label>
+            <input id="newsletter-subject" name="subject" type="text" maxlength="255"
+                   value="<?= htmlspecialchars($item->getSubject() ?? '', ENT_QUOTES, 'UTF-8') ?>"/>
         </div>
 
         <div class="toolbar-sep"></div>
@@ -63,7 +66,7 @@ $editorData = $item->getEditorData() ?: '{}';
         <div class="toolbar-sep"></div>
 
         <span id="save-status"></span>
-        <button type="button" id="back-btn" onclick="history.back()">← Back</button>
+        <button type="button" id="back-btn" onclick="<?= htmlspecialchars($backAction, ENT_QUOTES, 'UTF-8') ?>">← Back</button>
         <button type="button" id="save-btn">💾 Save</button>
     </div>
 
@@ -73,33 +76,40 @@ $editorData = $item->getEditorData() ?: '{}';
 <script src="https://unpkg.com/grapesjs@0.21.13/dist/grapes.min.js"></script>
 <script src="https://unpkg.com/grapesjs-preset-newsletter@1.0.1/dist/index.js"></script>
 <script>
+    /* ── Email preset ────────────────────────────────────────────────── */
+    /* Adds the devices, the import and export windows, and the command that puts the CSS inline.
+       It is called directly, because GrapesJS does not find it by name. The blocks are the ones below. */
+    function emailPreset(editor) {
+        var preset = window['grapesjs-preset-newsletter'];
+        if (!preset) { return; }
+        (preset.default || preset)(editor, {
+            blocks: [],
+            inlineCss: true,
+            /* Placeholder shown in the Import HTML modal */
+            importPlaceholder: [
+                '<table width="100%" style="background:#e8ecf0;padding:20px 0">',
+                '  <tr><td align="center">',
+                '    <table width="600" style="background:#ffffff;border-radius:4px">',
+                '      <tr><td style="padding:20px">Your content here</td></tr>',
+                '    </table>',
+                '  </td></tr>',
+                '</table>',
+            ].join('\n'),
+            modalLabelImport: 'Paste your HTML template and click Import',
+            modalLabelExport: 'Copy the HTML below to use in your mailer',
+        });
+    }
+
     /* ── Editor initialisation ───────────────────────────────────────── */
     var editor = grapesjs.init({
         container: '#gjs',
         height: '100%',
         storageManager: false,
 
-        /* Email preset: adds table-based blocks, inline CSS, Desktop/Mobile
-           devices (600px / 320px), and juice-based CSS inliner command */
-        plugins: ['gjs-preset-newsletter'],
-        pluginsOpts: {
-            'gjs-preset-newsletter': {
-                /* Inline all CSS so email clients render styles correctly */
-                inlineCss: true,
-                /* Placeholder shown in the Import HTML modal */
-                importPlaceholder: [
-                    '<table width="100%" style="background:#e8ecf0;padding:20px 0">',
-                    '  <tr><td align="center">',
-                    '    <table width="600" style="background:#ffffff;border-radius:4px">',
-                    '      <tr><td style="padding:20px">Your content here</td></tr>',
-                    '    </table>',
-                    '  </td></tr>',
-                    '</table>',
-                ].join('\n'),
-                modalLabelImport: 'Paste your HTML template and click Import',
-                modalLabelExport: 'Copy the HTML below to use in your mailer',
-            }
-        },
+        /* Images are used by their address. Embedded ones make the emails too large, and Gmail hides them. */
+        assetManager: { embedAsBase64: false },
+
+        plugins: [emailPreset],
 
         /* Canvas: load web-safe fonts for use inside the email preview */
         canvas: {
@@ -209,28 +219,51 @@ $editorData = $item->getEditorData() ?: '{}';
     ].forEach(function (block) {
         editor.BlockManager.add(block.id, {
             label: block.label,
-            media: '<svg viewBox="0 0 32 32" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">' + block.icon + '</svg>',
+            media: '<svg viewBox="0 0 32 32" width="48" height="48" style="fill:none" stroke="currentColor" stroke-width="2" aria-hidden="true">' + block.icon + '</svg>',
             category: block.category || 'Basic',
             content: block.content,
         });
     });
 
+    /* ── Placeholders in the toolbar of the selected text ────────────── */
+    var placeholders = <?= json_encode($placeholders ?? [], JSON_HEX_TAG | JSON_UNESCAPED_UNICODE) ?>;
+    if (Object.keys(placeholders).length) {
+        var placeholderSelect = document.createElement('select');
+        placeholderSelect.className = 'newsletter-placeholders';
+        placeholderSelect.add(new Option('{{ }}', ''));
+        Object.keys(placeholders).forEach(function (token) {
+            placeholderSelect.add(new Option(placeholders[token], token));
+        });
+        editor.RichTextEditor.add('placeholders', {
+            icon: placeholderSelect.outerHTML,
+            event: 'change',
+            attributes: { title: 'Insert placeholder' },
+            result: function (rte, action) {
+                var select = action.btn.firstChild;
+                if (select.value) {
+                    rte.insertHTML(select.value);
+                }
+                select.value = '';
+            },
+        });
+    }
+
     /* ── Load existing content ───────────────────────────────────────── */
-    var editorData = <?= json_encode($editorData) ?>;
+    var editorData = <?= json_encode($editorData, JSON_HEX_TAG) ?>;
     if (editorData && editorData !== '{}') {
         try {
             editor.loadProjectData(JSON.parse(editorData));
         } catch (e) {
-            var existingHtml = <?= json_encode($item->getContent() ?: '') ?>;
+            var existingHtml = <?= json_encode($item->getContent() ?: '', JSON_HEX_TAG) ?>;
             if (existingHtml) { editor.setComponents(existingHtml); }
         }
     } else {
-        var existingHtml = <?= json_encode($item->getContent() ?: '') ?>;
+        var existingHtml = <?= json_encode($item->getContent() ?: '', JSON_HEX_TAG) ?>;
         if (existingHtml) {
             editor.setComponents(existingHtml);
         } else {
-            /* Default starter template for a brand-new newsletter */
-            editor.setComponents([
+            /* Starter template for a brand-new newsletter */
+            editor.setComponents(<?= json_encode($starterContent ?? null, JSON_HEX_TAG) ?> || [
                 '<table width="100%" style="background-color:#e8ecf0;padding:20px 0;margin:0;">',
                 '  <tr><td align="center">',
                 '    <table width="600" style="background-color:#ffffff;border-radius:4px;overflow:hidden;">',
@@ -270,6 +303,7 @@ $editorData = $item->getEditorData() ?: '{}';
     /* ── Track unsaved changes ───────────────────────────────────────── */
     var isDirty = false;
     document.getElementById('newsletter-name').addEventListener('input', function () { isDirty = true; });
+    document.getElementById('newsletter-subject').addEventListener('input', function () { isDirty = true; });
     editor.on('change:changesCount', function () { isDirty = true; });
     window.addEventListener('beforeunload', function (e) {
         if (isDirty) {
@@ -309,6 +343,9 @@ $editorData = $item->getEditorData() ?: '{}';
             var html = editor.getHtml({ cleanId: true }) || '';
             bodyHtml = '<style type="text/css">\n' + css + '\n</style>\n' + html;
         }
+
+        /* The editor returns its own body tag, and the document below has one */
+        bodyHtml = bodyHtml.replace(/<\/?body\b[^>]*>/gi, '');
 
         /* Build a full, email-client-ready HTML document */
         return [
@@ -362,6 +399,7 @@ $editorData = $item->getEditorData() ?: '{}';
 
         var formData = new FormData();
         formData.append('name', document.getElementById('newsletter-name').value);
+        formData.append('subject', document.getElementById('newsletter-subject').value);
         formData.append('editor_data', projectData);
         formData.append('content', emailHtml);
 

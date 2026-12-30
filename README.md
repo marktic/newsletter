@@ -8,7 +8,7 @@ HTML and insert the selected definition's placeholders (by default
 This package stores these tokens as-is; the host's sending integration must
 replace them with recipient data. Save editor changes before previewing them.
 The preview displays email HTML in a sandboxed frame.
-The editor toolbar lets you rename the newsletter; **Save** persists the name
+The editor toolbar lets you change the name and the subject; **Save** persists them
 alongside the content and editor design in every supported editor.
 Editor views are fragments embedded in the admin layout, not standalone documents.
 GrapesJS includes icon-labeled basic blocks and ready-made image/text, header,
@@ -22,13 +22,14 @@ button (`preview` action, standalone page). The right column contains:
 - **Filter cards** – one card per filter plus an *Add filter* form (`addFilter` /
   `deleteFilter` actions). Built-in types: `list`, `channel`, `subscribed_after`,
   `subscribed_before`. Register extra types (implementing `FilterTypeInterface`)
-  in `filters.types`. Apply a newsletter's filters to a subscriptions query with
+  in `filters.types`. Types that also implement `HasFilterOptions` are shown as checkboxes,
+  and their values can be edited in the card. Apply a newsletter's filters to a subscriptions query with
   `ApplyNewsletterFiltersToQuery::for($filters)->apply($query)`.
 - **Send preview email** – sends the saved content to up to 10 addresses
   (`sendPreview` action). Configure `preview.sender` with a class/service
   implementing `PreviewEmailSenderInterface`; the default uses PHP `mail()`.
 
-Host applications must route the `preview`, `addFilter`, `deleteFilter` and
+Host applications must route the `preview`, `addFilter`, `updateFilter`, `deleteFilter` and
 `sendPreview` actions for the newsletters admin controller. The optional `send`
 action accepts POST requests and delegates full sending to the definition.
 
@@ -68,6 +69,10 @@ class WeeklyDefinition extends \Marktic\Newsletter\NewsletterDefinitions\BaseDef
     }
 }
 ```
+
+Override `renderContent(): string` when the application adds a layout to the emails, so the
+previews show the final email, and `getStarterContent(): ?string` to change the content that a new
+newsletter has in the GrapesJS editor.
 
 Override `sendPreview(mixed $recipients): array` to customize test sending and
 return the recipient addresses; the base implementation uses the existing

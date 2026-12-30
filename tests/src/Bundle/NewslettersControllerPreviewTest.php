@@ -182,22 +182,9 @@ class NewslettersControllerPreviewTest extends AbstractTest
     public function test_preview_renders_standalone_page_without_layout(): void
     {
         $controller = $this->createController();
-        $controller->item = new class {
-            public function getName(): string
-            {
-                return 'Weekly';
-            }
-
-            public function getSubject(): ?string
-            {
-                return null;
-            }
-
-            public function getContent(): string
-            {
-                return '<p>Hi</p>';
-            }
-        };
+        $controller->item = Mockery::mock(NewsletterNewsletter::class)->makePartial();
+        $controller->item->setName('Weekly');
+        $controller->item->setContent('<p>Hi</p>');
 
         $controller->preview();
         $factory = new class {

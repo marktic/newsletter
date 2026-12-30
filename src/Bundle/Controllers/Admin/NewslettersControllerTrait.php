@@ -11,6 +11,7 @@ use Marktic\Newsletter\NewsletterDefinitions\DefinitionResolver;
 use Marktic\Newsletter\NewsletterFilters\Actions\CreateNewsletterFilter;
 use Marktic\Newsletter\NewsletterFilters\Actions\DeleteNewsletterFilter;
 use Marktic\Newsletter\NewsletterFilters\Actions\FindFiltersForNewsletter;
+use Marktic\Newsletter\NewsletterFilters\Actions\UpdateNewsletterFilter;
 use Marktic\Newsletter\NewsletterOwners\Dto\NewsletterOwner;
 use Marktic\Newsletter\Newsletters\Actions\Preview\RenderNewsletterPreview;
 use Marktic\Newsletter\Utility\NewsletterModels;
@@ -53,6 +54,7 @@ trait NewslettersControllerTrait
         }
         $this->payload()->set('item', $item);
         $this->payload()->set('newsletterDefinition', $this->newsletterDefinition($item));
+        $this->payload()->set('previewContent', $this->newsletterDefinition($item)->renderContent());
         $this->payload()->set('filters', $this->findNewsletterFilters($item));
         $this->payload()->set('filterTypes', $this->newsletterFilterTypes($item));
         $this->payload()->set('urls', $this->newsletterViewUrls($item));
@@ -69,6 +71,7 @@ trait NewslettersControllerTrait
             return;
         }
         $this->payload()->set('item', $item);
+        $this->payload()->set('previewContent', $this->newsletterDefinition($item)->renderContent());
     }
 
     public function previewViewResponse($factory, $payload)
@@ -84,7 +87,9 @@ trait NewslettersControllerTrait
         }
 
         return $factory->make(
-            RenderNewsletterPreview::for($item)->render(),
+            RenderNewsletterPreview::for($item)
+                ->withContent($payload['previewContent'] ?? null)
+                ->render(),
             200,
             ['Content-Type' => 'text/html; charset=UTF-8', 'X-Frame-Options' => 'SAMEORIGIN']
         );
@@ -107,6 +112,25 @@ trait NewslettersControllerTrait
                 ->withValues($post->all()['values'] ?? null)
                 ->execute(),
             'filters.messages.added'
+        );
+    }
+
+    public function updateFilter()
+    {
+        $item = $this->getModelFromRequest();
+        if (!$item || !$this->getRequest()->isMethod('POST')) {
+            $this->dispatchNotFoundResponse();
+            return;
+        }
+
+        $post = $this->getRequest()->request;
+        $this->runNewsletterViewAction(
+            $item,
+            fn() => UpdateNewsletterFilter::for($item, $post->get('filter_id'))
+                ->withFilterTypes($this->newsletterFilterTypes($item))
+                ->withValues($post->all()['values'] ?? null)
+                ->execute(),
+            'filters.messages.updated'
         );
     }
 
@@ -205,6 +229,7 @@ trait NewslettersControllerTrait
             'edit' => $repository->compileURL('edit', $params),
             'preview' => $repository->compileURL('preview', $params),
             'addFilter' => $repository->compileURL('addFilter', $params),
+            'updateFilter' => $repository->compileURL('updateFilter', $params),
             'deleteFilter' => $repository->compileURL('deleteFilter', $params),
             'sendPreview' => $repository->compileURL('sendPreview', $params),
         ];
@@ -225,9 +250,13 @@ trait NewslettersControllerTrait
             $editorData = $post->get('editor_data') ?? $post->get('grapesjs_data');
             $content = $post->get('content');
             $name = $post->get('name');
+            $subject = $post->get('subject');
 
             if ($name !== null) {
                 $item->setName($name);
+            }
+            if ($subject !== null) {
+                $item->setSubject($subject);
             }
             if ($editorData !== null) {
                 $item->setEditorData($editorData);
@@ -248,6 +277,8 @@ trait NewslettersControllerTrait
         $definition = $this->newsletterDefinition($item);
         $this->payload()->set('newsletterDefinition', $definition);
         $this->payload()->set('placeholders', $definition->getPlaceholders());
+        $this->payload()->set('starterContent', $definition->getStarterContent());
+        $this->payload()->set('urls', $this->newsletterViewUrls($item));
         $this->payload()->set('editorDriver', PackageConfig::editorDriver());
         $this->payload()->set('editorOptions', PackageConfig::editorOptions());
     }

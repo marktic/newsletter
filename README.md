@@ -83,6 +83,43 @@ editor placeholders and both sending actions. Direct filter creation also uses
 the configured definition. Existing `newsletterFilterTypes()` controller
 overrides remain supported.
 
+### Batch sending
+
+Extend `BatchDefinition` when the newsletter goes to many recipients. The package stores one
+row in `mkt_newsletter_items` for each recipient, delivers them in batches and moves the
+newsletter to `sending` and then to `sent`:
+
+```php
+class WeeklyDefinition extends \Marktic\Newsletter\NewsletterDefinitions\BatchDefinition
+{
+    public function getRecipientType(): string
+    {
+        return 'users';
+    }
+
+    public function getRecipientIds(): array
+    {
+        // Ids of the records that match $this->getFilters()
+    }
+
+    public function sendItem(\Marktic\Newsletter\NewsletterItems\Models\NewsletterItem $item): void
+    {
+        // Send the email to $item->getRecordId(), or add it to the mail queue.
+        // An exception marks only this item with the error status.
+    }
+}
+```
+
+- `send()` creates the items and starts the sending. It throws `NoRecipients` when nobody matches,
+  and it refuses a newsletter that was already sent. Recipients that already have an item are skipped.
+- The `newsletter:send` command (`SendPendingNewsletters`) delivers the next items. Schedule it every
+  minute, with a limit that one run can finish in that time. The number of items is `sending.limit` in the configuration, or `--limit`.
+- Only newsletters that resolve to a `BatchDefinition` are sent, so applications that share the
+  tables do not send the newsletters of each other.
+- `CountNewsletterItems::for($newsletter)->execute()` returns the `pending`, `sent`, `error` and `total` counts.
+
+Definitions that override `send()` in another way keep working as before.
+
 ### Available newsletter filters
 
 Registering a filter type does not enable it for every newsletter. Definitions

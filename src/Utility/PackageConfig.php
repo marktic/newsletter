@@ -127,6 +127,14 @@ class PackageConfig extends \ByTIC\PackageBase\Utility\PackageConfig
         return $sender ? (string)$sender : null;
     }
 
+    /**
+     * The maximum number of items sent at each run of the newsletter:send command.
+     */
+    public static function sendingLimit(): int
+    {
+        return (int)static::instance()->get('sending.limit', 50);
+    }
+
     public static function previewEmailFrom(): ?string
     {
         $from = static::instance()->get('preview.from');

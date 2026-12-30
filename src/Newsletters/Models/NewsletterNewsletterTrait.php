@@ -148,6 +148,14 @@ trait NewsletterNewsletterTrait
         return $this->status === self::STATUS_SCHEDULED;
     }
 
+    /**
+     * A newsletter can be changed until its sending starts.
+     */
+    public function isEditable(): bool
+    {
+        return $this->isDraft() || $this->isScheduled();
+    }
+
     public function isSending(): bool
     {
         return $this->status === self::STATUS_SENDING;

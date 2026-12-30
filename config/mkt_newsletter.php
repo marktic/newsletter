@@ -110,4 +110,17 @@ return [
         'sender' => null,
         'from' => null,
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Batch Sending
+    |--------------------------------------------------------------------------
+    |
+    | limit - The maximum number of items sent at each run of newsletter:send.
+    |         Used by the newsletters with a BatchDefinition.
+    |
+    */
+    'sending' => [
+        'limit' => 50,
+    ],
 ];

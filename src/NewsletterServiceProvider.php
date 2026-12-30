@@ -3,6 +3,7 @@
 namespace Marktic\Newsletter;
 
 use ByTIC\PackageBase\BaseBootableServiceProvider;
+use Marktic\Newsletter\Newsletters\Console\SendNewslettersCommand;
 use Marktic\Newsletter\Utility\PackageConfig;
 
 /**
@@ -21,6 +22,11 @@ class NewsletterServiceProvider extends BaseBootableServiceProvider
         }
 
         return null;
+    }
+
+    protected function registerCommands(): void
+    {
+        $this->commands(SendNewslettersCommand::class);
     }
 
     protected function translationsPath(): string

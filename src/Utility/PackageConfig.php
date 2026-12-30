@@ -7,7 +7,6 @@ use Marktic\Newsletter\Base\Exceptions\NewsletterException;
 use Marktic\Newsletter\NewsletterDefinitions\BaseDefinition;
 use Marktic\Newsletter\NewsletterServiceProvider;
 use Nip\Config\Config;
-use Nip\Utility\Traits\SingletonTrait;
 
 /**
  * Class PackageConfig
@@ -15,9 +14,20 @@ use Nip\Utility\Traits\SingletonTrait;
  */
 class PackageConfig extends \ByTIC\PackageBase\Utility\PackageConfig
 {
-    use SingletonTrait;
+    /** @var static|null */
+    private static $current = null;
 
     protected $name = NewsletterServiceProvider::NAME;
+
+    /**
+     * Keeps its own instance, because the one of SingletonTrait can not be reset.
+     *
+     * @return static
+     */
+    public static function instance()
+    {
+        return self::$current ??= new static();
+    }
 
     public static function configPath(): string
     {
@@ -60,7 +70,7 @@ class PackageConfig extends \ByTIC\PackageBase\Utility\PackageConfig
 
     public static function editorOptions(): array
     {
-        return (array)static::instance()->get('editor.options', []);
+        return static::configArray('editor.options');
     }
 
     public static function newsletterDefinitionClass(?string $owner, ?string $type): string
@@ -133,6 +143,6 @@ class PackageConfig extends \ByTIC\PackageBase\Utility\PackageConfig
      */
     public static function resetInstance(): void
     {
-        static::$instance = null;
+        self::$current = null;
     }
 }
